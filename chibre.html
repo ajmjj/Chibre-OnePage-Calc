@@ -1,0 +1,1220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Chibre</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #0d1f12;
+      --surface: #162a1c;
+      --surface2: #1e3826;
+      --gold: #c9920e;
+      --gold-light: #e8b830;
+      --text: #f0e6cc;
+      --muted: #8a9e8c;
+      --border: #2a4234;
+      --red: #c0392b;
+      --blue: #74b9ff;
+      --orange: #fdcb6e;
+      --r: 12px;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    #root {
+      max-width: 480px;
+      margin: 0 auto;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ── Score Header ── */
+    .hdr {
+      background: var(--surface);
+      border-bottom: 2px solid var(--gold);
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      position: sticky; top: 0; z-index: 100;
+    }
+    .hdr-team { flex: 1; text-align: center; }
+    .hdr-name { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 2px; }
+    .hdr-score { font-size: 30px; font-weight: 800; line-height: 1; }
+    .hdr-mid { text-align: center; padding: 0 12px; }
+    .hdr-round { font-size: 11px; color: var(--muted); text-transform: uppercase; }
+    .hdr-target { font-size: 13px; color: var(--muted); }
+    .hdr-prog { height: 4px; background: var(--border); border-radius: 2px; overflow: hidden; margin-top: 4px; }
+    .hdr-prog-fill { height: 100%; border-radius: 2px; transition: width .4s; }
+
+    /* ── Screen ── */
+    .screen {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      padding: 16px;
+      gap: 14px;
+      padding-bottom: 32px;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    /* ── Card ── */
+    .card {
+      background: var(--surface);
+      border-radius: var(--r);
+      border: 1px solid var(--border);
+      padding: 16px;
+    }
+    .card-title {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+
+    /* ── Buttons ── */
+    .btn {
+      display: flex; align-items: center; justify-content: center;
+      padding: 14px 20px;
+      border-radius: var(--r);
+      font-size: 16px; font-weight: 600;
+      cursor: pointer; border: none;
+      transition: opacity .15s, transform .1s;
+      gap: 8px; width: 100%;
+    }
+    .btn:active { transform: scale(.97); }
+    .btn:disabled { opacity: .35; cursor: not-allowed; }
+    .btn-primary { background: var(--gold); color: #0d1f12; }
+    .btn-secondary { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+    .btn-ghost { background: transparent; color: var(--muted); border: 1px solid var(--border); }
+    .btn-sm { padding: 8px 14px; font-size: 14px; width: auto; border-radius: 8px; }
+    .btn-row { display: flex; gap: 10px; }
+    .btn-row .btn { flex: 1; }
+
+    /* ── Input ── */
+    .inp {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 14px;
+      color: var(--text);
+      font-size: 16px;
+      width: 100%;
+    }
+    .inp:focus { outline: none; border-color: var(--gold); }
+    label { font-size: 12px; color: var(--muted); display: block; margin-bottom: 5px; }
+    input[type=number]::-webkit-inner-spin-button,
+    input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; }
+    input[type=number] { -moz-appearance: textfield; }
+
+    /* ── Pills ── */
+    .pills { display: flex; gap: 8px; flex-wrap: wrap; }
+    .pill {
+      padding: 8px 14px;
+      border-radius: 20px;
+      border: 1.5px solid var(--border);
+      background: var(--surface);
+      cursor: pointer;
+      font-size: 14px;
+      transition: all .15s;
+      user-select: none;
+    }
+    .pill.sel { border-color: var(--gold); background: var(--gold); color: #0d1f12; font-weight: 700; }
+    .pill:active { transform: scale(.95); }
+
+    /* ── Toggle ── */
+    .tog-row { display: flex; align-items: center; justify-content: space-between; padding: 4px 0; }
+    .tog-lbl { font-size: 15px; font-weight: 500; }
+    .tog-sub { font-size: 12px; color: var(--muted); }
+    .tog {
+      width: 48px; height: 26px; border-radius: 13px;
+      background: var(--border); position: relative; cursor: pointer; transition: background .2s; flex-shrink: 0;
+    }
+    .tog.on { background: var(--gold); }
+    .tog-thumb {
+      position: absolute; top: 3px; left: 3px;
+      width: 20px; height: 20px; border-radius: 50%; background: white; transition: transform .2s;
+    }
+    .tog.on .tog-thumb { transform: translateX(22px); }
+
+    /* ── Mode grid ── */
+    .mode-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .mode-card {
+      background: var(--surface); border: 2px solid var(--border);
+      border-radius: var(--r); padding: 14px 10px;
+      cursor: pointer; text-align: center; transition: all .15s; user-select: none;
+    }
+    .mode-card:active { transform: scale(.96); }
+    .mode-card.adv { border-style: dashed; }
+    .mode-card.sel { border-color: var(--gold); background: var(--surface2); }
+    .mode-icon { font-size: 22px; margin-bottom: 4px; }
+    .mode-lbl { font-size: 15px; font-weight: 700; }
+    .mode-mult { font-size: 12px; color: var(--gold-light); margin-top: 3px; }
+    .mode-desc { font-size: 11px; color: var(--muted); margin-top: 4px; }
+
+    /* ── Weis ── */
+    .weis-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .weis-opt {
+      background: var(--surface); border: 1.5px solid var(--border);
+      border-radius: 10px; padding: 10px 8px; cursor: pointer; text-align: center;
+      transition: all .15s; user-select: none;
+    }
+    .weis-opt:active { transform: scale(.95); }
+    .weis-pts { font-size: 18px; font-weight: 700; color: var(--gold-light); }
+    .weis-name { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .weis-item {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 9px 12px; background: var(--surface2); border-radius: 8px; margin-bottom: 6px;
+    }
+    .weis-item-pts { color: var(--gold-light); font-weight: 700; }
+    .weis-del { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 20px; line-height: 1; padding: 0 4px; }
+
+    /* ── Player steps ── */
+    .p-steps { display: flex; gap: 6px; flex-wrap: wrap; }
+    .p-step {
+      padding: 5px 10px; border-radius: 12px; font-size: 13px;
+      border: 1.5px solid var(--border); background: var(--surface); transition: all .2s;
+    }
+    .p-step.active-0 { border-color: var(--blue); background: rgba(116,185,255,.12); }
+    .p-step.active-1 { border-color: var(--orange); background: rgba(253,203,110,.12); }
+    .p-step.done { color: var(--muted); }
+
+    /* ── Trick input ── */
+    .trick-inp { display: flex; align-items: center; gap: 14px; justify-content: center; }
+    .trick-btn {
+      width: 48px; height: 48px; border-radius: 50%;
+      border: 2px solid var(--gold); background: transparent; color: var(--gold);
+      font-size: 26px; cursor: pointer; display: flex; align-items: center; justify-content: center; line-height: 1;
+      transition: all .1s; flex-shrink: 0;
+    }
+    .trick-btn:active { background: var(--gold); color: #0d1f12; transform: scale(.92); }
+    .trick-num { font-size: 52px; font-weight: 800; min-width: 80px; text-align: center; line-height: 1; }
+
+    /* ── Score rows ── */
+    .s-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 15px;
+    }
+    .s-row:last-child { border-bottom: none; }
+    .s-lbl { color: var(--muted); }
+    .s-val { font-weight: 600; }
+    .s-big { font-size: 20px; font-weight: 800; color: var(--gold-light); }
+
+    /* ── History ── */
+    .hist-row {
+      display: flex; align-items: center; padding: 8px 0;
+      border-bottom: 1px solid var(--border); font-size: 14px; gap: 8px;
+    }
+    .hist-row:last-child { border-bottom: none; }
+
+    /* ── Chips ── */
+    .chip {
+      display: inline-block; padding: 3px 9px; border-radius: 10px;
+      font-size: 12px; font-weight: 600; letter-spacing: .04em;
+    }
+    .chip-gold { background: rgba(201,146,14,.2); color: var(--gold-light); }
+    .chip-blue { background: rgba(116,185,255,.2); color: var(--blue); }
+    .chip-orange { background: rgba(253,203,110,.2); color: var(--orange); }
+    .chip-green { background: rgba(39,174,96,.2); color: #55efc4; }
+    .chip-red { background: rgba(192,57,43,.2); color: #ff7675; }
+
+    /* ── Misc ── */
+    h2 { font-size: 22px; font-weight: 700; }
+    h3 { font-size: 17px; font-weight: 600; }
+    .muted { color: var(--muted); }
+    .small { font-size: 13px; }
+    .gold { color: var(--gold-light); }
+    .flex { display: flex; }
+    .ai { align-items: center; }
+    .jb { justify-content: space-between; }
+    .gap8 { gap: 8px; }
+    .gap12 { gap: 12px; }
+    .mt4 { margin-top: 4px; }
+    .mt8 { margin-top: 8px; }
+    .mt12 { margin-top: 12px; }
+    .mt16 { margin-top: 16px; }
+
+    /* ── Modal ── */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,.7);
+      display: flex; align-items: flex-end; z-index: 200;
+    }
+    .modal {
+      background: var(--surface); border-radius: 20px 20px 0 0;
+      width: 100%; max-width: 480px; margin: 0 auto;
+      padding: 20px 20px 40px; max-height: 80vh; overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    .modal-handle {
+      width: 36px; height: 4px; border-radius: 2px; background: var(--border);
+      margin: 0 auto 16px;
+    }
+
+    /* ── Title screen ── */
+    .title-hero { text-align: center; padding: 32px 0 16px; }
+    .title-hero h1 {
+      font-size: 60px; font-weight: 900; color: var(--gold-light);
+      letter-spacing: -.03em; text-shadow: 0 2px 24px rgba(232,184,48,.3);
+    }
+    .title-hero p { font-size: 16px; color: var(--muted); margin-top: 6px; }
+
+    /* ── Winner ── */
+    .winner-wrap { text-align: center; padding: 40px 0; }
+    .winner-trophy { font-size: 72px; }
+    .winner-name { font-size: 36px; font-weight: 900; margin-top: 8px; }
+    .winner-sub { font-size: 18px; color: var(--muted); }
+
+    /* Rules modal */
+    .rules-section { margin-bottom: 20px; }
+    .rules-section h3 { font-size: 14px; text-transform: uppercase; letter-spacing: .08em; color: var(--gold); margin-bottom: 8px; }
+    .rules-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .rules-table td, .rules-table th { padding: 6px 8px; border-bottom: 1px solid var(--border); text-align: left; }
+    .rules-table th { color: var(--muted); font-weight: 600; }
+
+    @media (max-width: 360px) { .mode-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+  const { useState, useCallback } = React;
+
+  /* ══════════════════════════════════
+     CONSTANTS
+  ══════════════════════════════════ */
+  const TRICK_TOTAL = 157;
+  const SWEEP_TOTAL = 257;
+
+  const MODES = [
+    { id: 'trump_black', label: 'Trump Black', icon: '♠♣', mult: 1, hasTrump: true, cat: 'std',  desc: 'Choose ♠ or ♣ as trump', extra: 'trump_black' },
+    { id: 'trump_red',   label: 'Trump Red',   icon: '♥♦', mult: 2, hasTrump: true, cat: 'std',  desc: 'Choose ♥ or ♦ as trump', extra: 'trump_red'   },
+    { id: 'top',         label: 'Top',         icon: '↑',  mult: 3, hasTrump: false, cat: 'std', desc: 'Highest card wins' },
+    { id: 'bottom',      label: 'Bottom',      icon: '↓',  mult: 4, hasTrump: false, cat: 'std', desc: 'Lowest card wins' },
+    { id: '4_5',         label: '4/5',         icon: '⬛⬜', mult: 5, hasTrump: false, cat: 'adv', desc: '4 + 5 tricks mixed', extra: '45' },
+    { id: 'trio',        label: 'Trio',         icon: '⟳',  mult: 5, hasTrump: true,  cat: 'adv', desc: '3×3 trick phases',   extra: 'trio' },
+    { id: 'slalom',      label: 'Slalom',       icon: '⇅',  mult: 5, hasTrump: false, cat: 'adv', desc: 'Alternates Top/Bottom', extra: 'slalom' },
+  ];
+
+  const WEIS = [
+    { id: 'seq3',   label: 'Seq. of 3',  pts: 20 },
+    { id: 'seq4',   label: 'Seq. of 4',  pts: 50 },
+    { id: 'seq5',   label: 'Seq. of 5',  pts: 100 },
+    { id: 'seq6',   label: 'Seq. 6+',    pts: 200 },
+    { id: '4j',     label: 'Four Jacks', pts: 200 },
+    { id: '4n',     label: 'Four Nines', pts: 150 },
+    { id: '4a',     label: 'Four Aces',  pts: 100 },
+    { id: '4k',     label: 'Four Kings', pts: 100 },
+    { id: '4q',     label: 'Four Queens',pts: 100 },
+    { id: '4t',     label: 'Four Tens',  pts: 100 },
+    { id: 'stock',  label: 'Stöck',      pts: 20,  trumpOnly: true },
+  ];
+
+  const SUITS = ['♠','♥','♦','♣'];
+  const TEAM_COLOR = ['var(--blue)', 'var(--orange)'];
+
+  /* ══════════════════════════════════
+     SCORING ENGINE
+  ══════════════════════════════════ */
+  function calcRound({ tp0, sweep, weisByPlayer, players, misere, mult }) {
+    const total = sweep ? SWEEP_TOTAL : TRICK_TOTAL;
+    const tp1 = total - tp0;
+
+    // Round winner = more tricks normally; fewer tricks in misère
+    const rw = misere ? (tp0 <= tp1 ? 0 : 1) : (tp0 >= tp1 ? 0 : 1);
+
+    // Aggregate weis per team
+    const wt = [[], []];
+    players.forEach((p, i) => { weisByPlayer[i].forEach(w => wt[p.team].push(w)); });
+
+    const maxW = wt.map(tw => tw.length ? Math.max(...tw.map(w => w.pts)) : 0);
+
+    let ww = -1; // weis competition winner
+    if (maxW[0] > 0 || maxW[1] > 0) {
+      if (maxW[0] > maxW[1]) ww = 0;
+      else if (maxW[1] > maxW[0]) ww = 1;
+      else ww = rw; // tie → round winner takes it
+    }
+
+    // Weis only scored if: won weis competition AND won the round
+    const ws = [0, 1].map(t =>
+      (ww === t && rw === t) ? wt[t].reduce((s, w) => s + w.pts, 0) : 0
+    );
+
+    const rs = [tp0, tp1].map((tp, t) => (tp + ws[t]) * mult);
+
+    return { tp: [tp0, tp1], ws, rs, rw, ww, total, wt };
+  }
+
+  /* ══════════════════════════════════
+     SHARED COMPONENTS
+  ══════════════════════════════════ */
+  function Toggle({ on, onChange }) {
+    return (
+      <div className={`tog ${on ? 'on' : ''}`} onClick={() => onChange(!on)}>
+        <div className="tog-thumb" />
+      </div>
+    );
+  }
+
+  function ScoreHeader({ teams, scores, target, round }) {
+    return (
+      <div className="hdr">
+        {[0, 1].map(t => (
+          <div key={t} className="hdr-team" style={{ order: t === 1 ? 2 : 0 }}>
+            <div className="hdr-name" style={{ color: TEAM_COLOR[t] }}>{teams[t].name}</div>
+            <div className="hdr-score" style={{ color: TEAM_COLOR[t] }}>{scores[t]}</div>
+            <div className="hdr-prog" style={{ marginTop: 4 }}>
+              <div className="hdr-prog-fill"
+                style={{ width: `${Math.min(100, scores[t] / target * 100).toFixed(1)}%`,
+                  background: TEAM_COLOR[t] }} />
+            </div>
+          </div>
+        ))}
+        <div className="hdr-mid" style={{ order: 1 }}>
+          <div className="hdr-round">Round {round}</div>
+          <div className="hdr-target muted small">/{target}</div>
+        </div>
+      </div>
+    );
+  }
+
+  /* ══════════════════════════════════
+     RULES MODAL
+  ══════════════════════════════════ */
+  function RulesModal({ onClose }) {
+    return (
+      <div className="modal-backdrop" onClick={onClose}>
+        <div className="modal" onClick={e => e.stopPropagation()}>
+          <div className="modal-handle" />
+          <h2 style={{ marginBottom: 16, color: 'var(--gold-light)' }}>Quick Reference</h2>
+
+          <div className="rules-section">
+            <h3>Modes & Multipliers</h3>
+            <table className="rules-table">
+              <thead><tr><th>Mode</th><th>Mult.</th><th>Notes</th></tr></thead>
+              <tbody>
+                {MODES.map(m => (
+                  <tr key={m.id}>
+                    <td>{m.icon} {m.label}</td>
+                    <td>×{m.mult}</td>
+                    <td style={{ color: 'var(--muted)', fontSize: 12 }}>{m.desc}</td>
+                  </tr>
+                ))}
+                <tr><td>Any Misère</td><td>×5</td><td style={{ color: 'var(--muted)', fontSize: 12 }}>Goal: lose tricks</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div className="rules-section">
+            <h3>Weis Bonuses</h3>
+            <table className="rules-table">
+              <thead><tr><th>Combination</th><th>Points</th></tr></thead>
+              <tbody>
+                {WEIS.map(w => <tr key={w.id}><td>{w.label}</td><td style={{ color: 'var(--gold-light)', fontWeight: 700 }}>+{w.pts}</td></tr>)}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="rules-section">
+            <h3>Card Values</h3>
+            <table className="rules-table">
+              <thead><tr><th>Card</th><th>Normal</th><th>Trump</th></tr></thead>
+              <tbody>
+                {[['Ace',11,11],['King',4,4],['Queen',3,3],['Jack',2,20],['10',10,10],['9',0,14],['8/7/6',0,0]].map(([c,n,t]) => (
+                  <tr key={c}><td>{c}</td><td>{n}</td><td style={{ color: t>n ? 'var(--gold-light)':'' }}>{t}</td></tr>
+                ))}
+              </tbody>
+            </table>
+            <p className="small muted mt8">Last trick: +5 pts bonus · Total per round: 157 pts · Sweep all 9 tricks: 257 pts</p>
+          </div>
+
+          <div className="rules-section">
+            <h3>Scoring Formula</h3>
+            <div style={{ background: 'var(--surface2)', borderRadius: 8, padding: '10px 14px', fontFamily: 'monospace', fontSize: 14 }}>
+              (trick pts + Weis) × multiplier
+            </div>
+            <p className="small muted mt8">Both teams multiply equally. Weis only scored by the team that won both the Weis competition and the round.</p>
+          </div>
+
+          <div className="rules-section">
+            <h3>Weis Competition</h3>
+            <p className="small" style={{ lineHeight: 1.6 }}>
+              Both teams declare Weis before play. The team with the <strong>highest single Weis</strong> wins the competition.
+              Tied → the round winner takes it. But Weis only score if you win <em>both</em> the competition <em>and</em> the round.
+            </p>
+          </div>
+
+          <button className="btn btn-secondary" onClick={onClose} style={{ marginTop: 8 }}>Close</button>
+        </div>
+      </div>
+    );
+  }
+
+  /* ══════════════════════════════════
+     SETUP SCREEN
+  ══════════════════════════════════ */
+  function SetupScreen({ onStart }) {
+    const [players, setPlayers] = useState([
+      { name: 'Alice',   team: 0 },
+      { name: 'Bob',     team: 1 },
+      { name: 'Charlie', team: 0 },
+      { name: 'Diana',   team: 1 },
+    ]);
+    const [target, setTarget] = useState(1000);
+
+    const setPlayerName = (i, v) => { const p = [...players]; p[i] = { ...p[i], name: v }; setPlayers(p); };
+    const canStart = players.every(p => p.name.trim()) && target > 0;
+
+    // Derive team names from player names at start time
+    const handleStart = () => {
+      const teams = [
+        { name: `${players[0].name} & ${players[2].name}` },
+        { name: `${players[1].name} & ${players[3].name}` },
+      ];
+      onStart({ teams, players, target });
+    };
+
+    return (
+      <div className="screen">
+        <div className="title-hero">
+          <h1>CHIBRE</h1>
+          <p>Score Tracker</p>
+        </div>
+
+        <div className="card">
+          <div className="card-title">Players (partners sit across from each other)</div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+            {players.map((p, i) => (
+              <div key={i}>
+                <label style={{ color: TEAM_COLOR[p.team] }}>{p.team === 0 ? '🔵' : '🟠'} Player {i + 1}</label>
+                <input className="inp" value={p.name} onChange={e => setPlayerName(i, e.target.value)} placeholder={`Player ${i+1}`} />
+              </div>
+            ))}
+          </div>
+          <p className="small muted mt8">
+            Players 1 &amp; 3 are partners · Players 2 &amp; 4 are partners
+          </p>
+        </div>
+
+        <div className="card">
+          <div className="card-title">Target score</div>
+          <div className="pills">
+            {[500, 1000, 1500, 2000].map(v => (
+              <div key={v} className={`pill ${target === v ? 'sel' : ''}`} onClick={() => setTarget(v)}>{v}</div>
+            ))}
+          </div>
+        </div>
+
+        <button className="btn btn-primary" disabled={!canStart} onClick={handleStart}>
+          Start Game →
+        </button>
+      </div>
+    );
+  }
+
+  /* ══════════════════════════════════
+     MODE SELECT SCREEN
+  ══════════════════════════════════ */
+  function ModeSelectScreen({ players, dealerIdx, onMode, onRules }) {
+    const dealer = players[dealerIdx];
+    const partner = players[(dealerIdx + 2) % 4];
+
+    const [step, setStep] = useState('partner'); // 'partner' | 'dealer'
+    const [modeId, setModeId] = useState(null);
+    const [misere, setMisere] = useState(false);
+    const [extra, setExtra] = useState({});
+
+    const mode = modeId ? MODES.find(m => m.id === modeId) : null;
+    const effectiveMult = misere ? 5 : (mode?.mult ?? '?');
+    const chooser = step === 'partner' ? partner : dealer;
+
+    const extraOk = () => {
+      if (!mode?.extra) return true;
+      if (mode.extra === 'trump_black' || mode.extra === 'trump_red') return !!extra.trumpSuit;
+      if (mode.extra === '45' || mode.extra === 'slalom') return !!extra.order;
+      if (mode.extra === 'trio') {
+        return !!extra.trumpSuit && Array.isArray(extra.phaseOrder) && extra.phaseOrder.length === 3;
+      }
+      return true;
+    };
+
+    const canConfirm = !!modeId && extraOk();
+
+    const handleSelectMode = (id) => {
+      setModeId(id);
+      setExtra({});
+    };
+
+    const handleConfirm = () => {
+      onMode({ modeId, mode, misere, extra, mult: effectiveMult, chooser: step });
+    };
+
+    const handlePass = () => {
+      setStep('dealer');
+      setModeId(null);
+      setExtra({});
+      setMisere(false);
+    };
+
+    const renderExtra = () => {
+      if (!mode?.extra) return null;
+      if (mode.extra === 'trump_black' || mode.extra === 'trump_red') {
+        const suits = mode.extra === 'trump_black' ? ['♠', '♣'] : ['♥', '♦'];
+        return (
+          <div className="card">
+            <div className="card-title">Which suit is trump?</div>
+            <div className="pills">
+              {suits.map(s => (
+                <div key={s} className={`pill ${extra.trumpSuit === s ? 'sel' : ''}`}
+                  style={{ fontSize: 24, padding: '8px 24px' }}
+                  onClick={() => setExtra({ trumpSuit: s })}>
+                  {s}
+                </div>
+              ))}
+            </div>
+          </div>
+        );
+      }
+      if (mode.extra === '45' || mode.extra === 'slalom') {
+        const label = mode.extra === '45' ? 'First 4 tricks use:' : 'Trick 1 uses:';
+        return (
+          <div className="card">
+            <div className="card-title">{label}</div>
+            <div className="pills">
+              {[['top_first','↑ Top first'], ['bottom_first','↓ Bottom first']].map(([v, l]) => (
+                <div key={v} className={`pill ${extra.order === v ? 'sel' : ''}`}
+                  onClick={() => setExtra({ order: v })}>{l}</div>
+              ))}
+            </div>
+          </div>
+        );
+      }
+      if (mode.extra === 'trio') {
+        const phases = ['Top','Trump','Bottom'];
+        const ord = extra.phaseOrder || [];
+        return (
+          <>
+            <div className="card">
+              <div className="card-title">Trump suit for the Trump phase</div>
+              <div className="pills">
+                {SUITS.map(s => (
+                  <div key={s} className={`pill ${extra.trumpSuit === s ? 'sel' : ''}`}
+                    style={{ fontSize: 20, padding: '6px 16px' }}
+                    onClick={() => setExtra(d => ({ ...d, trumpSuit: s }))}>{s}</div>
+                ))}
+              </div>
+            </div>
+            <div className="card">
+              <div className="card-title">Phase order — tap in sequence (1→2→3)</div>
+              <div className="pills">
+                {phases.map(ph => {
+                  const idx = ord.indexOf(ph);
+                  const sel = idx >= 0;
+                  return (
+                    <div key={ph} className={`pill ${sel ? 'sel' : ''}`}
+                      onClick={() => setExtra(d => {
+                        const cur = d.phaseOrder || [];
+                        if (cur.includes(ph)) return { ...d, phaseOrder: cur.filter(x => x !== ph) };
+                        if (cur.length < 3) return { ...d, phaseOrder: [...cur, ph] };
+                        return d;
+                      })}>
+                      {sel ? `${idx+1}. ` : ''}{ph}{ph === 'Trump' && extra.trumpSuit ? ` ${extra.trumpSuit}` : ''}
+                    </div>
+                  );
+                })}
+              </div>
+              {ord.length === 3 && (
+                <p className="small muted mt8">
+                  Tricks 1-3: {ord[0]} · 4-6: {ord[1]} · 7-9: {ord[2]}
+                </p>
+              )}
+            </div>
+          </>
+        );
+      }
+    };
+
+    return (
+      <div className="screen">
+        <div className="flex ai jb">
+          <div>
+            <h2>Choose Mode</h2>
+            <p className="small muted mt4">
+              {step === 'partner'
+                ? <>{partner.name}'s turn <span className="chip chip-blue">partner</span></>
+                : <>{dealer.name} must choose <span className="chip chip-gold">dealer</span></>}
+            </p>
+          </div>
+          <button className="btn btn-ghost btn-sm" onClick={onRules}>Rules</button>
+        </div>
+
+        <div className="mode-grid">
+          {MODES.map(m => (
+            <div key={m.id}
+              className={`mode-card ${m.cat === 'adv' ? 'adv' : ''} ${modeId === m.id ? 'sel' : ''}`}
+              style={m.id === 'slalom' ? { gridColumn: 'span 2' } : {}}
+              onClick={() => handleSelectMode(m.id)}>
+              <div className="mode-icon">{m.icon}</div>
+              <div className="mode-lbl">{m.label}</div>
+              <div className="mode-mult">×{misere ? 5 : m.mult}</div>
+              <div className="mode-desc">{m.desc}</div>
+            </div>
+          ))}
+        </div>
+
+        {renderExtra()}
+
+        <div className="card">
+          <div className="tog-row">
+            <div>
+              <div className="tog-lbl">Misère</div>
+              <div className="tog-sub">Goal is to lose tricks · always ×5</div>
+            </div>
+            <Toggle on={misere} onChange={setMisere} />
+          </div>
+          {modeId && (
+            <div style={{ marginTop: 10, padding: '8px 12px', background: 'rgba(201,146,14,.1)', borderRadius: 8, textAlign: 'center' }}>
+              <span className="gold" style={{ fontWeight: 700, fontSize: 18 }}>Multiplier: ×{effectiveMult}</span>
+            </div>
+          )}
+        </div>
+
+        <div className="btn-row">
+          {step === 'partner' && (
+            <button className="btn btn-secondary" onClick={handlePass}>
+              Pass to {dealer.name}
+            </button>
+          )}
+          <button className="btn btn-primary" disabled={!canConfirm} onClick={handleConfirm}>
+            Confirm →
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  /* ══════════════════════════════════
+     WEIS DECLARE SCREEN
+  ══════════════════════════════════ */
+  function WeisScreen({ players, mode, onDone }) {
+    // Step 1: select which players have weis
+    // Step 2: declare weis for each selected player in turn
+    const [step, setStep] = useState('select'); // 'select' | 'declare'
+    const [selected, setSelected] = useState([]); // player indices who have weis
+    const [declareIdx, setDeclareIdx] = useState(0); // index into `selected` array
+    const [weis, setWeis] = useState([[], [], [], []]);
+
+    const hasTrump = mode.mode?.hasTrump;
+    const available = WEIS.filter(w => !w.trumpOnly || hasTrump);
+
+    // ── Step 1: selection ──
+    const togglePlayer = (i) => {
+      setSelected(s => s.includes(i) ? s.filter(x => x !== i) : [...s, i]);
+    };
+
+    const handleSelectionDone = () => {
+      if (selected.length === 0) {
+        onDone([[], [], [], []]);
+      } else {
+        // Sort selected in player order (0→3)
+        setSelected(s => [...s].sort((a, b) => a - b));
+        setDeclareIdx(0);
+        setStep('declare');
+      }
+    };
+
+    // ── Step 2: declaration ──
+    const curPlayerIdx = selected[declareIdx];
+    const curPlayer = step === 'declare' ? players[curPlayerIdx] : null;
+    const pw = step === 'declare' ? weis[curPlayerIdx] : [];
+    const pwTotal = pw.reduce((s, w) => s + w.pts, 0);
+
+    const add = (type) => {
+      const nw = [...weis];
+      nw[curPlayerIdx] = [...pw, { ...type, uid: Date.now() + Math.random() }];
+      setWeis(nw);
+    };
+    const remove = (uid) => {
+      const nw = [...weis];
+      nw[curPlayerIdx] = pw.filter(w => w.uid !== uid);
+      setWeis(nw);
+    };
+
+    const isLastDeclaration = declareIdx === selected.length - 1;
+
+    const handleNext = () => {
+      if (isLastDeclaration) onDone(weis);
+      else setDeclareIdx(declareIdx + 1);
+    };
+
+    const handleBack = () => {
+      if (step === 'declare' && declareIdx === 0) {
+        setStep('select');
+        setWeis([[], [], [], []]);
+      } else if (step === 'declare') {
+        setDeclareIdx(declareIdx - 1);
+      }
+    };
+
+    // ── Render: Step 1 ──
+    if (step === 'select') {
+      return (
+        <div className="screen">
+          <div>
+            <h2>Declare Weis</h2>
+            <p className="small muted mt4">Who has a Weis to declare?</p>
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+            {players.map((p, i) => {
+              const isSel = selected.includes(i);
+              return (
+                <div key={i} onClick={() => togglePlayer(i)} style={{
+                  background: isSel ? (p.team === 0 ? 'rgba(116,185,255,.15)' : 'rgba(253,203,110,.15)') : 'var(--surface)',
+                  border: `2px solid ${isSel ? TEAM_COLOR[p.team] : 'var(--border)'}`,
+                  borderRadius: 'var(--r)', padding: '20px 16px',
+                  textAlign: 'center', cursor: 'pointer', transition: 'all .15s', userSelect: 'none',
+                }}>
+                  <div style={{
+                    width: 40, height: 40, borderRadius: '50%', margin: '0 auto 10px',
+                    background: isSel ? TEAM_COLOR[p.team] : 'var(--surface2)',
+                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                    fontSize: 18, transition: 'all .2s',
+                  }}>
+                    {isSel ? '✓' : (p.team === 0 ? '🔵' : '🟠')}
+                  </div>
+                  <div style={{ fontWeight: 700, fontSize: 16 }}>{p.name}</div>
+                  <div className="small muted mt4">{p.team === 0 ? 'Team 1' : 'Team 2'}</div>
+                </div>
+              );
+            })}
+          </div>
+
+          <button className="btn btn-primary" onClick={handleSelectionDone}>
+            {selected.length === 0 ? 'No Weis — Play Tricks →' : `Declare for ${selected.length} player${selected.length > 1 ? 's' : ''} →`}
+          </button>
+        </div>
+      );
+    }
+
+    // ── Render: Step 2 ──
+    // Progress indicators for selected players
+    const teamWeis = [0, 1].map(t => {
+      const tw = weis.filter((_, i) => players[i].team === t).flat();
+      return { total: tw.reduce((s, w) => s + w.pts, 0), max: tw.length ? Math.max(...tw.map(w => w.pts)) : 0, count: tw.length };
+    });
+
+    return (
+      <div className="screen">
+        <div>
+          <h2>Declare Weis</h2>
+          <div className="p-steps mt8">
+            {selected.map((pi, si) => {
+              const p = players[pi];
+              const done = si < declareIdx;
+              const active = si === declareIdx;
+              return (
+                <div key={pi} className={`p-step ${active ? `active-${p.team}` : ''} ${done ? 'done' : ''}`}>
+                  {p.name}
+                  {weis[pi].length > 0 && (
+                    <span className="gold" style={{ marginLeft: 5, fontWeight: 700 }}>
+                      +{weis[pi].reduce((s, w) => s + w.pts, 0)}
+                    </span>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="card">
+          <div className="card-title">
+            <span style={{ color: TEAM_COLOR[curPlayer.team] }}>{curPlayer.name}</span>
+            {' '}— tap to add Weis
+          </div>
+
+          {pw.length > 0 && (
+            <div style={{ marginBottom: 12 }}>
+              {pw.map(w => (
+                <div key={w.uid} className="weis-item">
+                  <span>{w.label}</span>
+                  <div className="flex ai gap8">
+                    <span className="weis-item-pts">+{w.pts}</span>
+                    <button className="weis-del" onClick={() => remove(w.uid)}>×</button>
+                  </div>
+                </div>
+              ))}
+              <div style={{ textAlign: 'right', color: 'var(--gold-light)', fontWeight: 700, fontSize: 15, marginTop: 4 }}>
+                Subtotal: +{pwTotal}
+              </div>
+            </div>
+          )}
+
+          <div className="weis-grid">
+            {available.map(w => (
+              <div key={w.id} className="weis-opt" onClick={() => add(w)}>
+                <div className="weis-pts">+{w.pts}</div>
+                <div className="weis-name">{w.label}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {(teamWeis[0].count > 0 || teamWeis[1].count > 0) && (
+          <div className="card">
+            <div className="card-title">Weis so far</div>
+            {[0, 1].map(t => teamWeis[t].count > 0 && (
+              <div key={t} className="s-row">
+                <span className="s-lbl" style={{ color: TEAM_COLOR[t] }}>
+                  {players.filter(p => p.team === t).map(p => p.name).join(' & ')}
+                </span>
+                <span>
+                  <span className="s-val gold">+{teamWeis[t].total}</span>
+                  <span className="muted small"> (best: {teamWeis[t].max})</span>
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
+
+        <div className="btn-row">
+          <button className="btn btn-ghost btn-sm" onClick={handleBack}>← Back</button>
+          <button className="btn btn-primary" onClick={handleNext}>
+            {isLastDeclaration ? 'Play Tricks →' : `Next: ${players[selected[declareIdx + 1]].name} →`}
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  /* ══════════════════════════════════
+     TRICK ENTRY SCREEN
+  ══════════════════════════════════ */
+  function TrickScreen({ teams, mode, onDone }) {
+    const [pts0, setPts0] = useState(78);
+    const [sweep, setSweep] = useState(false);
+    const [sweepTeam, setSweepTeam] = useState(0);
+
+    const tp0 = sweep ? (sweepTeam === 0 ? SWEEP_TOTAL : 0) : pts0;
+    const tp1 = sweep ? (sweepTeam === 1 ? SWEEP_TOTAL : 0) : TRICK_TOTAL - pts0;
+
+    const adjust = (delta) => setPts0(v => Math.max(0, Math.min(TRICK_TOTAL, v + delta)));
+    const handleInput = (e) => {
+      const v = parseInt(e.target.value) || 0;
+      setPts0(Math.max(0, Math.min(TRICK_TOTAL, v)));
+    };
+
+    return (
+      <div className="screen">
+        <div>
+          <h2>Trick Points</h2>
+          <p className="small muted mt4">Enter total card points won in tricks (include last-trick +5 bonus)</p>
+        </div>
+
+        <div className="card">
+          <div className="tog-row">
+            <div>
+              <div className="tog-lbl">Sweep — all 9 tricks won</div>
+              <div className="tog-sub">Winning team scores 257 instead</div>
+            </div>
+            <Toggle on={sweep} onChange={setSweep} />
+          </div>
+          {sweep && (
+            <div className="mt12">
+              <div className="card-title">Who swept?</div>
+              <div className="pills">
+                {teams.map((t, i) => (
+                  <div key={i} className={`pill ${sweepTeam === i ? 'sel' : ''}`}
+                    style={{ flex: 1, textAlign: 'center' }}
+                    onClick={() => setSweepTeam(i)}>{t.name}</div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+
+        {!sweep && (
+          <>
+            <div className="card">
+              <div className="card-title" style={{ color: TEAM_COLOR[0] }}>{teams[0].name} — trick points</div>
+              <div className="trick-inp">
+                <button className="trick-btn" onClick={() => adjust(-1)}>−</button>
+                <div className="trick-num" style={{ color: TEAM_COLOR[0] }}>{pts0}</div>
+                <button className="trick-btn" onClick={() => adjust(+1)}>+</button>
+              </div>
+              <input type="number" className="inp mt8" value={pts0} onChange={handleInput}
+                style={{ textAlign: 'center', fontSize: 20, fontWeight: 700 }} />
+              <div className="pills mt8" style={{ justifyContent: 'center' }}>
+                {[0, 20, 40, 60, 80, 100, 120, 157].map(v => (
+                  <div key={v} className={`pill ${pts0 === v ? 'sel' : ''}`}
+                    style={{ padding: '5px 10px', fontSize: 13 }}
+                    onClick={() => setPts0(v)}>{v}</div>
+                ))}
+              </div>
+            </div>
+
+            <div className="card">
+              <div className="card-title" style={{ color: TEAM_COLOR[1] }}>{teams[1].name} — trick points</div>
+              <div style={{ textAlign: 'center' }}>
+                <span style={{ fontSize: 48, fontWeight: 800, color: TEAM_COLOR[1], lineHeight: 1 }}>
+                  {TRICK_TOTAL - pts0}
+                </span>
+                <p className="small muted mt4">Auto: 157 − {pts0}</p>
+              </div>
+            </div>
+          </>
+        )}
+
+        <div className="card">
+          <div className="card-title">Score preview (before Weis)</div>
+          {[0, 1].map(t => (
+            <div key={t} className="s-row">
+              <span className="s-lbl" style={{ color: TEAM_COLOR[t] }}>{teams[t].name}</span>
+              <span>
+                {t === 0 ? tp0 : tp1} × {mode.mult} ={' '}
+                <span style={{ color: TEAM_COLOR[t], fontWeight: 700 }}>
+                  {(t === 0 ? tp0 : tp1) * mode.mult}
+                </span>
+              </span>
+            </div>
+          ))}
+        </div>
+
+        <button className="btn btn-primary" onClick={() => onDone({ tp0, sweep })}>
+          Calculate Final Score →
+        </button>
+      </div>
+    );
+  }
+
+  /* ══════════════════════════════════
+     ROUND SUMMARY SCREEN
+  ══════════════════════════════════ */
+  function SummaryScreen({ teams, players, result, prevScores, mode, weisByPlayer, onNext }) {
+    const { tp, ws, rs, rw, ww, wt } = result;
+    const newScores = [prevScores[0] + rs[0], prevScores[1] + rs[1]];
+    const modeInfo = MODES.find(m => m.id === mode.modeId);
+    const weisTotal = [0, 1].map(t => wt[t].reduce((s, w) => s + w.pts, 0));
+
+    return (
+      <div className="screen">
+        <div>
+          <h2>Round Result</h2>
+          <div className="flex ai gap8 mt8">
+            <span className="chip chip-gold">×{mode.mult}</span>
+            <span className="muted small">{modeInfo?.label}{mode.misere ? ' Misère' : ''}</span>
+            {result.total === SWEEP_TOTAL && <span className="chip chip-green">Sweep!</span>}
+          </div>
+        </div>
+
+        {[0, 1].map(t => (
+          <div key={t} className="card" style={{
+            borderColor: rw === t ? TEAM_COLOR[t] : 'var(--border)',
+            borderWidth: rw === t ? 2 : 1,
+          }}>
+            <div className="flex ai jb" style={{ marginBottom: 10 }}>
+              <span style={{ color: TEAM_COLOR[t], fontWeight: 700, fontSize: 16 }}>{teams[t].name}</span>
+              <div className="flex ai gap8">
+                {rw === t && <span className="chip chip-green">Round winner</span>}
+                {ww === t && <span className="chip chip-gold">Weis winner</span>}
+              </div>
+            </div>
+
+            <div className="s-row">
+              <span className="s-lbl">Trick points</span>
+              <span className="s-val">{tp[t]}</span>
+            </div>
+
+            {weisTotal[t] > 0 && (
+              <div className="s-row">
+                <span className="s-lbl">
+                  Weis bonus
+                  {ww !== t && weisTotal[t] > 0 && <span className="muted"> (lost weis comp.)</span>}
+                  {ww === t && rw !== t && <span className="muted"> (lost round)</span>}
+                </span>
+                <span className="s-val" style={{ color: ws[t] > 0 ? 'var(--gold-light)' : 'var(--muted)' }}>
+                  {ws[t] > 0 ? `+${ws[t]}` : '—'}
+                </span>
+              </div>
+            )}
+
+            <div className="s-row">
+              <span className="s-lbl">× {mode.mult} (multiplier)</span>
+              <span className="s-big">+{rs[t]}</span>
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+              marginTop: 10, paddingTop: 10, borderTop: '1px solid var(--border)' }}>
+              <span className="muted">Running total</span>
+              <span style={{ fontSize: 22, fontWeight: 800, color: TEAM_COLOR[t] }}>
+                {prevScores[t]} → <span>{newScores[t]}</span>
+              </span>
+            </div>
+          </div>
+        ))}
+
+        <button className="btn btn-primary" onClick={() => onNext(newScores)}>
+          Next Round →
+        </button>
+      </div>
+    );
+  }
+
+  /* ══════════════════════════════════
+     GAME OVER SCREEN
+  ══════════════════════════════════ */
+  function GameOverScreen({ teams, scores, history, target, onNew }) {
+    const winner = (scores[0] >= target && scores[1] >= target)
+      ? (scores[0] >= scores[1] ? 0 : 1)
+      : (scores[0] >= target ? 0 : 1);
+
+    return (
+      <div className="screen">
+        <div className="winner-wrap">
+          <div className="winner-trophy">🏆</div>
+          <div className="winner-name" style={{ color: TEAM_COLOR[winner] }}>{teams[winner].name}</div>
+          <div className="winner-sub">wins the match!</div>
+          <div style={{ marginTop: 16, fontSize: 26, fontWeight: 700 }}>
+            <span style={{ color: TEAM_COLOR[0] }}>{scores[0]}</span>
+            <span className="muted"> – </span>
+            <span style={{ color: TEAM_COLOR[1] }}>{scores[1]}</span>
+          </div>
+        </div>
+
+        <div className="card">
+          <div className="card-title">Round History — {history.length} rounds</div>
+          {history.map((r, i) => (
+            <div key={i} className="hist-row">
+              <span className="muted" style={{ minWidth: 22, fontSize: 12 }}>#{i+1}</span>
+              <span style={{ flex: 1, fontSize: 13 }}>
+                {r.lbl}{r.misere ? ' M' : ''} <span className="muted">×{r.mult}</span>
+              </span>
+              <span style={{ color: TEAM_COLOR[0], fontWeight: 600, minWidth: 40, textAlign: 'right' }}>+{r.rs[0]}</span>
+              <span className="muted" style={{ padding: '0 5px' }}>|</span>
+              <span style={{ color: TEAM_COLOR[1], fontWeight: 600, minWidth: 40, textAlign: 'right' }}>+{r.rs[1]}</span>
+            </div>
+          ))}
+        </div>
+
+        <button className="btn btn-primary" onClick={onNew}>New Game</button>
+      </div>
+    );
+  }
+
+  /* ══════════════════════════════════
+     MAIN APP
+  ══════════════════════════════════ */
+  function App() {
+    const [phase, setPhase]     = useState('setup');
+    const [game, setGame]       = useState(null);
+    const [scores, setScores]   = useState([0, 0]);
+    const [history, setHistory] = useState([]);
+    const [round, setRound]     = useState(1);
+    const [dealer, setDealer]   = useState(0);
+    const [rMode, setRMode]     = useState(null);
+    const [rWeis, setRWeis]     = useState(null);
+    const [rResult, setRResult] = useState(null);
+    const [showRules, setShowRules] = useState(false);
+
+    const startGame = (data) => {
+      setGame(data);
+      setScores([0, 0]);
+      setHistory([]);
+      setRound(1);
+      setDealer(0);
+      setPhase('mode');
+    };
+
+    const handleMode = (mode) => {
+      setRMode(mode);
+      setPhase('weis');
+    };
+
+    const handleWeis = (weis) => {
+      setRWeis(weis);
+      setPhase('tricks');
+    };
+
+    const handleTricks = ({ tp0, sweep }) => {
+      const result = calcRound({
+        tp0,
+        sweep,
+        weisByPlayer: rWeis,
+        players: game.players,
+        misere: rMode.misere,
+        mult: rMode.mult,
+      });
+      setRResult(result);
+      setPhase('summary');
+    };
+
+    const handleNext = (newScores) => {
+      const modeInfo = MODES.find(m => m.id === rMode.modeId);
+      setHistory(h => [...h, { lbl: modeInfo?.label, misere: rMode.misere, mult: rMode.mult, rs: rResult.rs }]);
+      setScores(newScores);
+      setDealer(d => (d + 1) % 4);
+      setRound(r => r + 1);
+      setRMode(null);
+      setRWeis(null);
+      setRResult(null);
+
+      const gameOver = newScores[0] >= game.target || newScores[1] >= game.target;
+      setPhase(gameOver ? 'over' : 'mode');
+    };
+
+    const reset = () => {
+      setPhase('setup');
+      setGame(null);
+      setScores([0, 0]);
+      setHistory([]);
+      setRound(1);
+      setDealer(0);
+      setRMode(null);
+      setRWeis(null);
+      setRResult(null);
+    };
+
+    if (phase === 'setup') return <SetupScreen onStart={startGame} />;
+    if (phase === 'over')  return <GameOverScreen teams={game.teams} scores={scores} history={history} target={game.target} onNew={reset} />;
+
+    return (
+      <>
+        <ScoreHeader teams={game.teams} scores={scores} target={game.target} round={round} />
+
+        {phase === 'mode' && (
+          <ModeSelectScreen players={game.players} dealerIdx={dealer} onMode={handleMode} onRules={() => setShowRules(true)} />
+        )}
+        {phase === 'weis' && (
+          <WeisScreen players={game.players} mode={rMode} onDone={handleWeis} />
+        )}
+        {phase === 'tricks' && (
+          <TrickScreen teams={game.teams} mode={rMode} onDone={handleTricks} />
+        )}
+        {phase === 'summary' && (
+          <SummaryScreen
+            teams={game.teams} players={game.players}
+            result={rResult} prevScores={scores}
+            mode={rMode} weisByPlayer={rWeis}
+            onNext={handleNext}
+          />
+        )}
+
+        {showRules && <RulesModal onClose={() => setShowRules(false)} />}
+      </>
+    );
+  }
+
+  ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>
