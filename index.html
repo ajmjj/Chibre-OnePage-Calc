@@ -2,8 +2,45 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Chibre</title>
+  <meta name="theme-color" content="#0d1f12" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Chibre" />
+  <script>
+    // Generate app icon + web manifest dynamically (single-file PWA)
+    (function() {
+      var c = document.createElement('canvas');
+      c.width = c.height = 180;
+      var ctx = c.getContext('2d');
+      ctx.fillStyle = '#0d1f12';
+      if (ctx.roundRect) { ctx.roundRect(0,0,180,180,38); ctx.fill(); }
+      else { ctx.fillRect(0,0,180,180); }
+      ctx.fillStyle = '#e8b830';
+      ctx.font = 'bold 88px serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('\u2660', 90, 78);
+      ctx.font = 'bold 26px -apple-system, sans-serif';
+      ctx.fillStyle = '#c9920e';
+      ctx.fillText('CHIBRE', 90, 148);
+      var iconUrl = c.toDataURL('image/png');
+      var iLink = document.createElement('link');
+      iLink.rel = 'apple-touch-icon';
+      iLink.href = iconUrl;
+      document.currentScript.parentNode.insertBefore(iLink, document.currentScript);
+      var mLink = document.createElement('link');
+      mLink.rel = 'manifest';
+      mLink.href = URL.createObjectURL(new Blob([JSON.stringify({
+        name: 'Chibre Score Tracker', short_name: 'Chibre',
+        start_url: '.', display: 'standalone',
+        background_color: '#0d1f12', theme_color: '#0d1f12',
+        icons: [{ src: iconUrl, sizes: '180x180', type: 'image/png' }]
+      })], { type: 'application/manifest+json' }));
+      document.currentScript.parentNode.insertBefore(mLink, document.currentScript);
+    })();
+  </script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
@@ -282,6 +319,19 @@
     .rules-table th { color: var(--muted); font-weight: 600; }
 
     @media (max-width: 360px) { .mode-grid { grid-template-columns: 1fr; } }
+
+    /* ── Safe area / iPhone notch + home indicator ── */
+    @supports (padding: env(safe-area-inset-top)) {
+      .hdr {
+        padding-top: calc(10px + env(safe-area-inset-top));
+      }
+      .screen {
+        padding-bottom: calc(32px + env(safe-area-inset-bottom));
+      }
+      .modal {
+        padding-bottom: calc(40px + env(safe-area-inset-bottom));
+      }
+    }
   </style>
 </head>
 <body>
