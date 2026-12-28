@@ -342,31 +342,51 @@
   /* ══════════════════════════════════
      CONSTANTS
   ══════════════════════════════════ */
+  // Every number here comes from rules/chibre-rules.yaml (version 1.5.0).
   const TRICK_TOTAL = 157;
   const SWEEP_TOTAL = 257;
+  const MISERE_MULT = 5;
+  const STOECK_PTS = 20;
+  const DEFAULT_TARGET = 2500;
 
   const MODES = [
-    { id: 'trump_black', label: 'Trump Black', icon: '♠♣', mult: 1, hasTrump: true, cat: 'std',  desc: 'Choose ♠ or ♣ as trump', extra: 'trump_black' },
-    { id: 'trump_red',   label: 'Trump Red',   icon: '♥♦', mult: 2, hasTrump: true, cat: 'std',  desc: 'Choose ♥ or ♦ as trump', extra: 'trump_red'   },
-    { id: 'top',         label: 'Top',         icon: '↑',  mult: 3, hasTrump: false, cat: 'std', desc: 'Highest card wins' },
-    { id: 'bottom',      label: 'Bottom',      icon: '↓',  mult: 4, hasTrump: false, cat: 'std', desc: 'Lowest card wins' },
-    { id: '4_5',         label: '4/5',         icon: '⬛⬜', mult: 5, hasTrump: false, cat: 'adv', desc: '4 + 5 tricks mixed', extra: '45' },
-    { id: 'trio',        label: 'Trio',         icon: '⟳',  mult: 5, hasTrump: true,  cat: 'adv', desc: '3×3 trick phases',   extra: 'trio' },
-    { id: 'slalom',      label: 'Slalom',       icon: '⇅',  mult: 5, hasTrump: false, cat: 'adv', desc: 'Alternates Top/Bottom', extra: 'slalom' },
+    { id: 'trump_black', label: 'Trump Black', icon: '♠♣', mult: 1, stoeck: true, cat: 'std',  desc: 'Choose ♠ or ♣ as trump', extra: 'trump_black' },
+    { id: 'trump_red',   label: 'Trump Red',   icon: '♥♦', mult: 2, stoeck: true, cat: 'std',  desc: 'Choose ♥ or ♦ as trump', extra: 'trump_red'   },
+    { id: 'top',         label: 'Top',         icon: '↑',  mult: 3, cat: 'std', desc: 'Highest card wins' },
+    { id: 'bottom',      label: 'Bottom',      icon: '↓',  mult: 4, cat: 'std', desc: 'Lowest card wins' },
+    { id: '4_5',         label: '4/5',         icon: '⬛⬜', mult: 5, cat: 'adv', desc: '4 + 5 tricks mixed', extra: '45' },
+    { id: 'trio',        label: 'Trio',         icon: '⟳',  mult: 5, cat: 'adv', desc: '3×3 trick phases',   extra: 'trio' },
+    { id: 'slalom',      label: 'Slalom',       icon: '⇅',  mult: 5, cat: 'adv', desc: 'Alternates Top/Bottom', extra: 'slalom' },
   ];
 
+  // cards = how many cards the Weis uses (for "6+" the smallest number)
   const WEIS = [
-    { id: 'seq3',   label: 'Seq. of 3',  pts: 20 },
-    { id: 'seq4',   label: 'Seq. of 4',  pts: 50 },
-    { id: 'seq5',   label: 'Seq. of 5',  pts: 100 },
-    { id: 'seq6',   label: 'Seq. 6+',    pts: 200 },
-    { id: '4j',     label: 'Four Jacks', pts: 200 },
-    { id: '4n',     label: 'Four Nines', pts: 150 },
-    { id: '4a',     label: 'Four Aces',  pts: 100 },
-    { id: '4k',     label: 'Four Kings', pts: 100 },
-    { id: '4q',     label: 'Four Queens',pts: 100 },
-    { id: '4t',     label: 'Four Tens',  pts: 100 },
-    { id: 'stock',  label: 'Stöck',      pts: 20,  trumpOnly: true },
+    { id: 'seq3',   label: 'Seq. of 3',  pts: 20,  cards: 3 },
+    { id: 'seq4',   label: 'Seq. of 4',  pts: 50,  cards: 4 },
+    { id: 'seq5',   label: 'Seq. of 5',  pts: 100, cards: 5 },
+    { id: 'seq6',   label: 'Seq. 6+',    pts: 200, cards: 6 },
+    { id: '4j',     label: 'Four Jacks', pts: 200, cards: 4, rank: 'J' },
+    { id: '4n',     label: 'Four Nines', pts: 150, cards: 4, rank: '9' },
+    { id: '4a',     label: 'Four Aces',  pts: 100, cards: 4, rank: 'A' },
+    { id: '4k',     label: 'Four Kings', pts: 100, cards: 4, rank: 'K' },
+    { id: '4q',     label: 'Four Queens',pts: 100, cards: 4, rank: 'Q' },
+    { id: '4t',     label: 'Four Tens',  pts: 100, cards: 4, rank: '10' },
+  ];
+
+  const RANKS = ['A','K','Q','J','10','9','8','7','6'];
+  const HAND_SIZE = 9;
+
+  // Shown on the Quick Reference screen: [card, normal, trump, top, bottom]
+  const CARD_POINTS = [
+    ['Ace',   11, 11, 11,  0],
+    ['King',   4,  4,  4,  4],
+    ['Queen',  3,  3,  3,  3],
+    ['Jack',   2, 20,  2,  2],
+    ['10',    10, 10, 10, 10],
+    ['9',      0, 14,  0,  0],
+    ['8',      0,  0,  8,  8],
+    ['7',      0,  0,  0,  0],
+    ['6',      0,  0,  0, 11],
   ];
 
   const SUITS = ['♠','♥','♦','♣'];
@@ -375,34 +395,103 @@
   /* ══════════════════════════════════
      SCORING ENGINE
   ══════════════════════════════════ */
-  function calcRound({ tp0, sweep, weisByPlayer, players, misere, mult }) {
-    const total = sweep ? SWEEP_TOTAL : TRICK_TOTAL;
-    const tp1 = total - tp0;
+  // What the first tricks are played as: 'Trump', 'Top' or 'Bottom'.
+  function firstPhase(modeId, extra) {
+    if (modeId === 'top') return 'Top';
+    if (modeId === 'bottom') return 'Bottom';
+    if (modeId === 'trio') return extra.phaseOrder[0];
+    if (modeId === '4_5' || modeId === 'slalom') return extra.order === 'bottom_first' ? 'Bottom' : 'Top';
+    return 'Trump';
+  }
 
-    // Round winner = more tricks normally; fewer tricks in misère
-    const rw = misere ? (tp0 <= tp1 ? 0 : 1) : (tp0 >= tp1 ? 0 : 1);
+  // Who has the best single Weis? Goes down the tie list only as far as needed.
+  // A Weis can carry extra details: count (cards in a 6+ run), top (highest card), suit.
+  // `ask` lists the Weis (by uid) that need a detail. `pending` = a detail is still missing.
+  function weisContest({ weisByPlayer, players, dealer, modeId, extra = {} }) {
+    const ask = { cards: [], top: [], suit: [] };
+    const phase = firstPhase(modeId, extra);
+    let left = [];
+    players.forEach((p, i) => weisByPlayer[i].forEach(w =>
+      left.push({ w, team: p.team, turn: (i - dealer + 3) % 4 }))); // turn 0 = left of the dealer
+    if (left.length === 0) return { winner: null, by: null, pending: false, ask };
 
-    // Aggregate weis per team
-    const wt = [[], []];
-    players.forEach((p, i) => { weisByPlayer[i].forEach(w => wt[p.team].push(w)); });
+    const uids = (list) => list.map(x => x.w.uid);
+    const twoTeams = (list) => list.some(x => x.team === 0) && list.some(x => x.team === 1);
+    const keepBest = (value) => {
+      const best = Math.max(...left.map(value));
+      left = left.filter(x => value(x) === best);
+      return !twoTeams(left);
+    };
+    const won = (by) => ({ winner: left[0].team, by, pending: false, ask });
+    const wait = () => ({ winner: null, by: null, pending: true, ask });
 
-    const maxW = wt.map(tw => tw.length ? Math.max(...tw.map(w => w.pts)) : 0);
+    // 1. Most points
+    if (keepBest(x => x.w.pts)) return won('points');
 
-    let ww = -1; // weis competition winner
-    if (maxW[0] > 0 || maxW[1] > 0) {
-      if (maxW[0] > maxW[1]) ww = 0;
-      else if (maxW[1] > maxW[0]) ww = 1;
-      else ww = rw; // tie → round winner takes it
+    // 2. More cards (only two "6+" runs need the exact number)
+    const long = left.filter(x => x.w.id === 'seq6');
+    if (twoTeams(long)) {
+      ask.cards = uids(long);
+      if (long.some(x => !x.w.count)) return wait();
+    }
+    if (keepBest(x => x.w.count || x.w.cards)) return won('cards');
+
+    // 3. Better top card. A is best, but 6 is best when the round is or starts with Bottom.
+    //    The runs are equally long here, so comparing their highest cards works both ways.
+    const runs = left.filter(x => !x.w.rank);
+    ask.top = uids(runs);
+    if (runs.some(x => !x.w.top)) return wait();
+    const place = (x) => RANKS.indexOf(x.w.rank || x.w.top);
+    if (keepBest(x => phase === 'Bottom' ? place(x) : -place(x))) return won('top');
+
+    // 4. In the trump suit (only if the round is or starts with trump)
+    if (phase === 'Trump') {
+      ask.suit = uids(left);
+      const inTrump = left.filter(x => x.w.suit === extra.trumpSuit);
+      if (inTrump.length > 0) { left = inTrump; return won('trump'); }
+      if (left.some(x => !x.w.suit)) return wait();
     }
 
-    // Weis only scored if: won weis competition AND won the round
-    const ws = [0, 1].map(t =>
-      (ww === t && rw === t) ? wt[t].reduce((s, w) => s + w.pts, 0) : 0
-    );
+    // 5. Who plays first
+    keepBest(x => -x.turn);
+    return won('first');
+  }
 
-    const rs = [tp0, tp1].map((tp, t) => (tp + ws[t]) * mult);
+  // The whole score of one round.
+  // tp0 = trick points team 0 TOOK. sweepTeam = team that won all 9 tricks, or null.
+  // stoeckTeam = team that has Stöck, or null.
+  function scoreRound({ modeId, extra = {}, misere = false, tp0 = 0, sweepTeam = null,
+                        weisByPlayer, stoeckTeam = null, players, dealer }) {
+    const mode = MODES.find(m => m.id === modeId);
+    const mult = misere ? MISERE_MULT : mode.mult;
+    const sweep = sweepTeam !== null;
 
-    return { tp: [tp0, tp1], ws, rs, rw, ww, total, wt };
+    const taken = sweep
+      ? [0, 1].map(t => t === sweepTeam ? SWEEP_TOTAL : 0)
+      : [tp0, TRICK_TOTAL - tp0];
+    // Misère: each team writes the trick points the other team took
+    const tp = misere ? [taken[1], taken[0]] : taken;
+
+    // Round winner is only shown, it changes no score
+    const rw = (taken[0] > taken[1]) !== misere ? 0 : 1;
+
+    // The team with the best single Weis scores all its Weis
+    const wt = [0, 1].map(t => weisByPlayer.filter((_, i) => players[i].team === t).flat());
+    const ww = weisContest({ weisByPlayer, players, dealer, modeId, extra }).winner;
+    const ws = [0, 1].map(t => ww === t ? wt[t].reduce((s, w) => s + w.pts, 0) : 0);
+
+    // Stöck always counts for the team that has it, but only in the two trump modes
+    const st = [0, 1].map(t => mode.stoeck && stoeckTeam === t ? STOECK_PTS : 0);
+
+    const rs = [0, 1].map(t => (tp[t] + ws[t] + st[t]) * mult);
+    return { taken, tp, ws, st, rs, rw, ww, sweep, wt, mult };
+  }
+
+  // Winning team at the end of a round, or null if the game goes on.
+  // Same score = nobody has won yet, so one more round.
+  function gameWinner(scores, target) {
+    if (Math.max(...scores) < target || scores[0] === scores[1]) return null;
+    return scores[0] > scores[1] ? 0 : 1;
   }
 
   /* ══════════════════════════════════
@@ -460,7 +549,7 @@
                     <td style={{ color: 'var(--muted)', fontSize: 12 }}>{m.desc}</td>
                   </tr>
                 ))}
-                <tr><td>Any Misère</td><td>×5</td><td style={{ color: 'var(--muted)', fontSize: 12 }}>Goal: lose tricks</td></tr>
+                <tr><td>Any Misère</td><td>×{MISERE_MULT}</td><td style={{ color: 'var(--muted)', fontSize: 12 }}>Goal: avoid points</td></tr>
               </tbody>
             </table>
           </div>
@@ -476,31 +565,83 @@
           </div>
 
           <div className="rules-section">
+            <h3>Who Scores the Weis</h3>
+            <p className="small" style={{ lineHeight: 1.6 }}>
+              The team with the <strong>best single Weis</strong> scores <strong>all</strong> its Weis, even if it loses the round.
+              The other team scores none.
+            </p>
+            <p className="small mt8" style={{ lineHeight: 1.6 }}>If the best Weis are worth the same, go down this list:</p>
+            <ol className="small" style={{ lineHeight: 1.6, paddingLeft: 20 }}>
+              <li>More cards</li>
+              <li>Better top card: Ace is best. In Bottom, 6 is best (also when 4/5, Slalom or Trio starts with Bottom).</li>
+              <li>In the trump suit (in Trio only if it starts with trump)</li>
+              <li>The player who plays first, counting from the left of the dealer</li>
+            </ol>
+            <p className="small muted mt8">One card can't be in two Weis.</p>
+          </div>
+
+          <div className="rules-section">
+            <h3>Stöck</h3>
+            <p className="small" style={{ lineHeight: 1.6 }}>
+              King and Queen of trump in one hand: <strong className="gold">+{STOECK_PTS}</strong>. Only in Trump Black and Trump Red, also as Misère.
+              Say it when you play the second of the two cards. If you forget, you get no points.
+              It is not a Weis. It counts even if your team loses the round or wins no trick.
+            </p>
+          </div>
+
+          <div className="rules-section">
             <h3>Card Values</h3>
             <table className="rules-table">
-              <thead><tr><th>Card</th><th>Normal</th><th>Trump</th></tr></thead>
+              <thead><tr><th>Card</th><th>Normal</th><th>Trump</th><th>Top</th><th>Bottom</th></tr></thead>
               <tbody>
-                {[['Ace',11,11],['King',4,4],['Queen',3,3],['Jack',2,20],['10',10,10],['9',0,14],['8/7/6',0,0]].map(([c,n,t]) => (
-                  <tr key={c}><td>{c}</td><td>{n}</td><td style={{ color: t>n ? 'var(--gold-light)':'' }}>{t}</td></tr>
+                {CARD_POINTS.map(([c, n, ...rest]) => (
+                  <tr key={c}>
+                    <td>{c}</td><td>{n}</td>
+                    {rest.map((v, i) => <td key={i} style={{ color: v > n ? 'var(--gold-light)' : '' }}>{v}</td>)}
+                  </tr>
                 ))}
               </tbody>
             </table>
-            <p className="small muted mt8">Last trick: +5 pts bonus · Total per round: 157 pts · Sweep all 9 tricks: 257 pts</p>
+            <p className="small muted mt8">Normal = the other three suits when there is a trump.</p>
+            <p className="small muted mt8">
+              4/5, Slalom and Trio: the first phase decides. Its card values count for all 9 tricks. In Slalom that is the first trick.
+            </p>
+            <p className="small muted mt8">Last trick: +5 pts bonus · Total per round: {TRICK_TOTAL} pts · Sweep all 9 tricks: {SWEEP_TOTAL} pts</p>
           </div>
 
           <div className="rules-section">
             <h3>Scoring Formula</h3>
             <div style={{ background: 'var(--surface2)', borderRadius: 8, padding: '10px 14px', fontFamily: 'monospace', fontSize: 14 }}>
-              (trick pts + Weis) × multiplier
+              (trick pts + Weis + Stöck) × multiplier
             </div>
-            <p className="small muted mt8">Both teams multiply equally. Weis only scored by the team that won both the Weis competition and the round.</p>
+            <p className="small muted mt8">Both teams use the same multiplier.</p>
+            <p className="small muted mt8">
+              Misère: each team writes the trick points the <strong>other</strong> team took, ×{MISERE_MULT}. Weis and Stöck are not swapped.
+            </p>
+            <p className="small muted mt8">
+              Sweep: one team gets {SWEEP_TOTAL}, the other 0. The team with 0 keeps its Weis and Stöck.
+            </p>
           </div>
 
           <div className="rules-section">
-            <h3>Weis Competition</h3>
+            <h3>At the Table</h3>
             <p className="small" style={{ lineHeight: 1.6 }}>
-              Both teams declare Weis before play. The team with the <strong>highest single Weis</strong> wins the competition.
-              Tied → the round winner takes it. But Weis only score if you win <em>both</em> the competition <em>and</em> the round.
+              <strong>Wrong card.</strong> The other team gets that trick with all its points.
+              In Misère, the team that made the mistake takes it.
+            </p>
+            <ul className="small" style={{ lineHeight: 1.6, paddingLeft: 20 }}>
+              <li>Seen before the next trick starts (trick 9: before the points are counted): take the card back and play an allowed one.
+                The other team may change cards they played after it. The partner may not.
+                The next player in turn after the one who made the mistake leads the next trick.</li>
+              <li>Seen later: the card stays and play goes on. The trick still counts as above.</li>
+              <li>Seen after the round is written down: nothing changes.</li>
+            </ul>
+            <p className="small mt8" style={{ lineHeight: 1.6 }}>
+              <strong>Card out of turn.</strong> Seen before the trick is finished: the card goes back, the right player plays,
+              and the trick counts as with a wrong card. Seen later: nothing changes.
+            </p>
+            <p className="small mt8" style={{ lineHeight: 1.6 }}>
+              <strong>Misdeal.</strong> If someone has the wrong number of cards, the same dealer deals again.
             </p>
           </div>
 
@@ -520,10 +661,12 @@
       { name: 'Charlie', team: 0 },
       { name: 'Diana',   team: 1 },
     ]);
-    const [target, setTarget] = useState(1000);
+    const [targetText, setTargetText] = useState(String(DEFAULT_TARGET));
+    const [dealer, setDealer] = useState(null);
+    const target = /^\d+$/.test(targetText) ? Number(targetText) : 0;
 
     const setPlayerName = (i, v) => { const p = [...players]; p[i] = { ...p[i], name: v }; setPlayers(p); };
-    const canStart = players.every(p => p.name.trim()) && target > 0;
+    const canStart = players.every(p => p.name.trim()) && target > 0 && dealer !== null;
 
     // Derive team names from player names at start time
     const handleStart = () => {
@@ -531,7 +674,7 @@
         { name: `${players[0].name} & ${players[2].name}` },
         { name: `${players[1].name} & ${players[3].name}` },
       ];
-      onStart({ teams, players, target });
+      onStart({ teams, players, target, dealer });
     };
 
     return (
@@ -552,17 +695,29 @@
             ))}
           </div>
           <p className="small muted mt8">
-            Players 1 &amp; 3 are partners · Players 2 &amp; 4 are partners
+            Enter the names clockwise around the table. Players 1 &amp; 3 are partners · Players 2 &amp; 4 are partners
           </p>
+        </div>
+
+        <div className="card">
+          <div className="card-title">Who deals first?</div>
+          <div className="pills">
+            {players.map((p, i) => (
+              <div key={i} className={`pill ${dealer === i ? 'sel' : ''}`} onClick={() => setDealer(i)}>{p.name.trim() || `Player ${i + 1}`}</div>
+            ))}
+          </div>
+          <p className="small muted mt8">Draw the first dealer at random, then tap the name.</p>
         </div>
 
         <div className="card">
           <div className="card-title">Target score</div>
           <div className="pills">
-            {[500, 1000, 1500, 2000].map(v => (
-              <div key={v} className={`pill ${target === v ? 'sel' : ''}`} onClick={() => setTarget(v)}>{v}</div>
+            {[500, 1000, 1500, 2000, 2500].map(v => (
+              <div key={v} className={`pill ${target === v ? 'sel' : ''}`} onClick={() => setTargetText(String(v))}>{v}</div>
             ))}
           </div>
+          <input type="number" inputMode="numeric" min="1" step="1" className="inp mt8" value={targetText}
+            onChange={e => setTargetText(e.target.value)} placeholder="Or type any target" aria-label="Target score" />
         </div>
 
         <button className="btn btn-primary" disabled={!canStart} onClick={handleStart}>
@@ -577,16 +732,16 @@
   ══════════════════════════════════ */
   function ModeSelectScreen({ players, dealerIdx, onMode, onRules }) {
     const dealer = players[dealerIdx];
-    const partner = players[(dealerIdx + 2) % 4];
+    const first = players[(dealerIdx + 1) % 4];   // left of the dealer
+    const partner = players[(dealerIdx + 3) % 4]; // partner of the first chooser
 
-    const [step, setStep] = useState('partner'); // 'partner' | 'dealer'
+    const [step, setStep] = useState('first'); // 'first' | 'partner'
     const [modeId, setModeId] = useState(null);
     const [misere, setMisere] = useState(false);
     const [extra, setExtra] = useState({});
 
     const mode = modeId ? MODES.find(m => m.id === modeId) : null;
-    const effectiveMult = misere ? 5 : (mode?.mult ?? '?');
-    const chooser = step === 'partner' ? partner : dealer;
+    const effectiveMult = misere ? MISERE_MULT : (mode?.mult ?? '?');
 
     const extraOk = () => {
       if (!mode?.extra) return true;
@@ -606,11 +761,11 @@
     };
 
     const handleConfirm = () => {
-      onMode({ modeId, mode, misere, extra, mult: effectiveMult, chooser: step });
+      onMode({ modeId, mode, misere, extra, mult: effectiveMult });
     };
 
     const handlePass = () => {
-      setStep('dealer');
+      setStep('partner');
       setModeId(null);
       setExtra({});
       setMisere(false);
@@ -700,10 +855,11 @@
           <div>
             <h2>Choose Mode</h2>
             <p className="small muted mt4">
-              {step === 'partner'
-                ? <>{partner.name}'s turn <span className="chip chip-blue">partner</span></>
-                : <>{dealer.name} must choose <span className="chip chip-gold">dealer</span></>}
+              {step === 'first'
+                ? <>{first.name}'s turn <span className="chip chip-blue">left of dealer</span></>
+                : <>{partner.name} must choose <span className="chip chip-gold">partner</span></>}
             </p>
+            <p className="small muted mt4">{dealer.name} deals</p>
           </div>
           <button className="btn btn-ghost btn-sm" onClick={onRules}>Rules</button>
         </div>
@@ -716,7 +872,7 @@
               onClick={() => handleSelectMode(m.id)}>
               <div className="mode-icon">{m.icon}</div>
               <div className="mode-lbl">{m.label}</div>
-              <div className="mode-mult">×{misere ? 5 : m.mult}</div>
+              <div className="mode-mult">×{misere ? MISERE_MULT : m.mult}</div>
               <div className="mode-desc">{m.desc}</div>
             </div>
           ))}
@@ -728,7 +884,7 @@
           <div className="tog-row">
             <div>
               <div className="tog-lbl">Misère</div>
-              <div className="tog-sub">Goal is to lose tricks · always ×5</div>
+              <div className="tog-sub">Goal is to avoid points · always ×{MISERE_MULT}</div>
             </div>
             <Toggle on={misere} onChange={setMisere} />
           </div>
@@ -740,9 +896,9 @@
         </div>
 
         <div className="btn-row">
-          {step === 'partner' && (
+          {step === 'first' && (
             <button className="btn btn-secondary" onClick={handlePass}>
-              Pass to {dealer.name}
+              Pass to {partner.name}
             </button>
           )}
           <button className="btn btn-primary" disabled={!canConfirm} onClick={handleConfirm}>
@@ -756,16 +912,18 @@
   /* ══════════════════════════════════
      WEIS DECLARE SCREEN
   ══════════════════════════════════ */
-  function WeisScreen({ players, mode, onDone }) {
+  function WeisScreen({ players, dealerIdx, mode, onDone }) {
     // Step 1: select which players have weis
     // Step 2: declare weis for each selected player in turn
-    const [step, setStep] = useState('select'); // 'select' | 'declare'
+    // Step 3: only if both teams' best weis are worth the same: ask what is needed to settle it
+    const [step, setStep] = useState('select'); // 'select' | 'declare' | 'tie'
     const [selected, setSelected] = useState([]); // player indices who have weis
     const [declareIdx, setDeclareIdx] = useState(0); // index into `selected` array
     const [weis, setWeis] = useState([[], [], [], []]);
 
-    const hasTrump = mode.mode?.hasTrump;
-    const available = WEIS.filter(w => !w.trumpOnly || hasTrump);
+    const contest = weisContest({ weisByPlayer: weis, players, dealer: dealerIdx, modeId: mode.modeId, extra: mode.extra });
+    const isTie = contest.ask.cards.length + contest.ask.top.length + contest.ask.suit.length > 0;
+    const cardsUsed = (list) => list.reduce((s, w) => s + (w.count || w.cards), 0);
 
     // ── Step 1: selection ──
     const togglePlayer = (i) => {
@@ -776,8 +934,9 @@
       if (selected.length === 0) {
         onDone([[], [], [], []]);
       } else {
-        // Sort selected in player order (0→3)
-        setSelected(s => [...s].sort((a, b) => a - b));
+        // Turn order, starting left of the dealer
+        const turn = (i) => (i - dealerIdx + 3) % 4;
+        setSelected(s => [...s].sort((a, b) => turn(a) - turn(b)));
         setDeclareIdx(0);
         setStep('declare');
       }
@@ -789,7 +948,12 @@
     const pw = step === 'declare' ? weis[curPlayerIdx] : [];
     const pwTotal = pw.reduce((s, w) => s + w.pts, 0);
 
+    // One card can't be in two Weis: 9 cards per hand, and each four of a kind exists once
+    const canAdd = (type) => cardsUsed(pw) + type.cards <= HAND_SIZE
+      && !(type.rank && weis.flat().some(w => w.id === type.id));
+
     const add = (type) => {
+      if (!canAdd(type)) return;
       const nw = [...weis];
       nw[curPlayerIdx] = [...pw, { ...type, uid: Date.now() + Math.random() }];
       setWeis(nw);
@@ -803,18 +967,25 @@
     const isLastDeclaration = declareIdx === selected.length - 1;
 
     const handleNext = () => {
-      if (isLastDeclaration) onDone(weis);
+      if (isLastDeclaration && isTie) setStep('tie');
+      else if (isLastDeclaration) onDone(weis);
       else setDeclareIdx(declareIdx + 1);
     };
 
     const handleBack = () => {
-      if (step === 'declare' && declareIdx === 0) {
+      if (step === 'tie') {
+        setStep('declare');
+      } else if (step === 'declare' && declareIdx === 0) {
         setStep('select');
         setWeis([[], [], [], []]);
       } else if (step === 'declare') {
         setDeclareIdx(declareIdx - 1);
       }
     };
+
+    // ── Step 3: tie ──
+    const setDetail = (uid, detail) =>
+      setWeis(ws => ws.map(list => list.map(w => w.uid === uid ? { ...w, ...detail } : w)));
 
     // ── Render: Step 1 ──
     if (step === 'select') {
@@ -853,6 +1024,79 @@
           <button className="btn btn-primary" onClick={handleSelectionDone}>
             {selected.length === 0 ? 'No Weis — Play Tricks →' : `Declare for ${selected.length} player${selected.length > 1 ? 's' : ''} →`}
           </button>
+        </div>
+      );
+    }
+
+    // ── Render: Step 3 ──
+    if (step === 'tie') {
+      const entries = weis.flatMap((list, i) => list.map(w => ({ w, i, p: players[i] })));
+      const best = Math.max(...entries.map(e => e.w.pts));
+      const bottomFirst = firstPhase(mode.modeId, mode.extra) === 'Bottom';
+      const why = { cards: 'more cards', top: 'better top card', trump: 'trump suit', first: 'plays first' };
+
+      // One question, asked for each Weis that needs it
+      const question = (uids, title, hint, options) => uids.length > 0 && (
+        <div className="card">
+          <div className="card-title">{title}</div>
+          {entries.filter(e => uids.includes(e.w.uid)).map(e => (
+            <div key={e.w.uid} style={{ marginBottom: 12 }}>
+              <div className="small" style={{ marginBottom: 6 }}>
+                <span style={{ color: TEAM_COLOR[e.p.team], fontWeight: 700 }}>{e.p.name}</span>
+                <span className="muted"> · {e.w.label}</span>
+              </div>
+              <div className="pills">
+                {options(e).map(o => (
+                  <div key={o.label} className={`pill ${o.sel ? 'sel' : ''}`}
+                    style={o.off ? { opacity: .35, cursor: 'not-allowed' } : {}}
+                    onClick={() => !o.off && setDetail(e.w.uid, o.detail)}>{o.label}</div>
+                ))}
+              </div>
+            </div>
+          ))}
+          <p className="small muted">{hint}</p>
+        </div>
+      );
+
+      return (
+        <div className="screen">
+          <div>
+            <h2>Weis Tie</h2>
+            <p className="small muted mt4">Both teams' best Weis is worth {best}.</p>
+          </div>
+
+          {question(contest.ask.cards, 'How many cards in a row?', 'More cards win.', ({ w, i }) => {
+            const max = HAND_SIZE - cardsUsed(weis[i].filter(x => x.uid !== w.uid));
+            return [6, 7, 8, 9].filter(n => n <= max).map(n => (
+              { label: String(n), sel: w.count === n, detail: { count: n, top: undefined, suit: undefined } }));
+          })}
+
+          {question(contest.ask.top, 'Which cards?', bottomFirst ? 'Bottom: 6 is best.' : 'Ace is best.', ({ w }) => {
+            const n = w.count || w.cards;
+            return RANKS.slice(0, RANKS.length - n + 1).map((r, k) => (
+              { label: n > 4 ? `${r} to ${RANKS[k + n - 1]}` : RANKS.slice(k, k + n).join('-'),
+                sel: w.top === r, detail: { top: r, suit: undefined } }));
+          })}
+
+          {question(contest.ask.suit, 'Which suit?', `Trump ${mode.extra.trumpSuit} wins.`, ({ w }) =>
+            SUITS.map(s => ({ label: s, sel: w.suit === s, detail: { suit: s },
+              // the same cards in the same suit can't exist twice
+              off: entries.some(x => contest.ask.suit.includes(x.w.uid) && x.w.uid !== w.uid && x.w.suit === s) })))}
+
+          {!contest.pending && (
+            <div className="card">
+              <div className="card-title">Scores the Weis</div>
+              <span style={{ color: TEAM_COLOR[contest.winner], fontWeight: 700 }}>
+                {players.filter(p => p.team === contest.winner).map(p => p.name).join(' & ')}
+              </span>
+              <span className="muted small"> · {why[contest.by]}</span>
+            </div>
+          )}
+
+          <div className="btn-row">
+            <button className="btn btn-ghost btn-sm" onClick={handleBack}>← Back</button>
+            <button className="btn btn-primary" disabled={contest.pending} onClick={() => onDone(weis)}>Play Tricks →</button>
+          </div>
         </div>
       );
     }
@@ -911,8 +1155,9 @@
           )}
 
           <div className="weis-grid">
-            {available.map(w => (
-              <div key={w.id} className="weis-opt" onClick={() => add(w)}>
+            {WEIS.map(w => (
+              <div key={w.id} className="weis-opt" onClick={() => add(w)}
+                style={canAdd(w) ? {} : { opacity: .35, cursor: 'not-allowed' }}>
                 <div className="weis-pts">+{w.pts}</div>
                 <div className="weis-name">{w.label}</div>
               </div>
@@ -940,7 +1185,7 @@
         <div className="btn-row">
           <button className="btn btn-ghost btn-sm" onClick={handleBack}>← Back</button>
           <button className="btn btn-primary" onClick={handleNext}>
-            {isLastDeclaration ? 'Play Tricks →' : `Next: ${players[selected[declareIdx + 1]].name} →`}
+            {isLastDeclaration ? (isTie ? 'Settle Tie →' : 'Play Tricks →') : `Next: ${players[selected[declareIdx + 1]].name} →`}
           </button>
         </div>
       </div>
@@ -954,9 +1199,13 @@
     const [pts0, setPts0] = useState(78);
     const [sweep, setSweep] = useState(false);
     const [sweepTeam, setSweepTeam] = useState(0);
+    const [stoeckTeam, setStoeckTeam] = useState(null);
 
     const tp0 = sweep ? (sweepTeam === 0 ? SWEEP_TOTAL : 0) : pts0;
     const tp1 = sweep ? (sweepTeam === 1 ? SWEEP_TOTAL : 0) : TRICK_TOTAL - pts0;
+
+    // Misère: each team writes the points the other team took
+    const written = mode.misere ? [tp1, tp0] : [tp0, tp1];
 
     const adjust = (delta) => setPts0(v => Math.max(0, Math.min(TRICK_TOTAL, v + delta)));
     const handleInput = (e) => {
@@ -969,13 +1218,14 @@
         <div>
           <h2>Trick Points</h2>
           <p className="small muted mt4">Enter total card points won in tricks (include last-trick +5 bonus)</p>
+          {mode.misere && <p className="small muted mt4">Misère: enter what each team really took. The app swaps the points.</p>}
         </div>
 
         <div className="card">
           <div className="tog-row">
             <div>
               <div className="tog-lbl">Sweep — all 9 tricks won</div>
-              <div className="tog-sub">Winning team scores 257 instead</div>
+              <div className="tog-sub">That team took {SWEEP_TOTAL}, the other team 0</div>
             </div>
             <Toggle on={sweep} onChange={setSweep} />
           </div>
@@ -1025,22 +1275,35 @@
           </>
         )}
 
+        {mode.mode.stoeck && (
+          <div className="card">
+            <div className="card-title">Stöck — King + Queen of {mode.extra.trumpSuit} (+{STOECK_PTS})</div>
+            <div className="pills">
+              {[null, 0, 1].map(t => (
+                <div key={String(t)} className={`pill ${stoeckTeam === t ? 'sel' : ''}`}
+                  onClick={() => setStoeckTeam(t)}>{t === null ? 'Nobody' : teams[t].name}</div>
+              ))}
+            </div>
+            <p className="small muted mt8">Only if the player said it. Counts even if the team loses the round.</p>
+          </div>
+        )}
+
         <div className="card">
-          <div className="card-title">Score preview (before Weis)</div>
+          <div className="card-title">Score preview (before Weis{mode.mode.stoeck ? ' and Stöck' : ''})</div>
           {[0, 1].map(t => (
             <div key={t} className="s-row">
               <span className="s-lbl" style={{ color: TEAM_COLOR[t] }}>{teams[t].name}</span>
               <span>
-                {t === 0 ? tp0 : tp1} × {mode.mult} ={' '}
+                {written[t]} × {mode.mult} ={' '}
                 <span style={{ color: TEAM_COLOR[t], fontWeight: 700 }}>
-                  {(t === 0 ? tp0 : tp1) * mode.mult}
+                  {written[t] * mode.mult}
                 </span>
               </span>
             </div>
           ))}
         </div>
 
-        <button className="btn btn-primary" onClick={() => onDone({ tp0, sweep })}>
+        <button className="btn btn-primary" onClick={() => onDone({ tp0, sweepTeam: sweep ? sweepTeam : null, stoeckTeam })}>
           Calculate Final Score →
         </button>
       </div>
@@ -1050,8 +1313,8 @@
   /* ══════════════════════════════════
      ROUND SUMMARY SCREEN
   ══════════════════════════════════ */
-  function SummaryScreen({ teams, players, result, prevScores, mode, weisByPlayer, onNext }) {
-    const { tp, ws, rs, rw, ww, wt } = result;
+  function SummaryScreen({ teams, result, prevScores, target, mode, onNext }) {
+    const { tp, ws, st, rs, rw, ww, wt } = result;
     const newScores = [prevScores[0] + rs[0], prevScores[1] + rs[1]];
     const modeInfo = MODES.find(m => m.id === mode.modeId);
     const weisTotal = [0, 1].map(t => wt[t].reduce((s, w) => s + w.pts, 0));
@@ -1063,7 +1326,7 @@
           <div className="flex ai gap8 mt8">
             <span className="chip chip-gold">×{mode.mult}</span>
             <span className="muted small">{modeInfo?.label}{mode.misere ? ' Misère' : ''}</span>
-            {result.total === SWEEP_TOTAL && <span className="chip chip-green">Sweep!</span>}
+            {result.sweep && <span className="chip chip-green">Sweep!</span>}
           </div>
         </div>
 
@@ -1081,7 +1344,7 @@
             </div>
 
             <div className="s-row">
-              <span className="s-lbl">Trick points</span>
+              <span className="s-lbl">Trick points{mode.misere && <span className="muted"> (other team's)</span>}</span>
               <span className="s-val">{tp[t]}</span>
             </div>
 
@@ -1089,12 +1352,18 @@
               <div className="s-row">
                 <span className="s-lbl">
                   Weis bonus
-                  {ww !== t && weisTotal[t] > 0 && <span className="muted"> (lost weis comp.)</span>}
-                  {ww === t && rw !== t && <span className="muted"> (lost round)</span>}
+                  {ww !== t && <span className="muted"> (other team's was better)</span>}
                 </span>
                 <span className="s-val" style={{ color: ws[t] > 0 ? 'var(--gold-light)' : 'var(--muted)' }}>
                   {ws[t] > 0 ? `+${ws[t]}` : '—'}
                 </span>
+              </div>
+            )}
+
+            {st[t] > 0 && (
+              <div className="s-row">
+                <span className="s-lbl">Stöck</span>
+                <span className="s-val" style={{ color: 'var(--gold-light)' }}>+{st[t]}</span>
               </div>
             )}
 
@@ -1113,6 +1382,12 @@
           </div>
         ))}
 
+        {newScores[0] === newScores[1] && newScores[0] >= target && (
+          <div className="card" style={{ textAlign: 'center' }}>
+            <span className="gold" style={{ fontWeight: 700 }}>Same score. Play one more round.</span>
+          </div>
+        )}
+
         <button className="btn btn-primary" onClick={() => onNext(newScores)}>
           Next Round →
         </button>
@@ -1124,9 +1399,7 @@
      GAME OVER SCREEN
   ══════════════════════════════════ */
   function GameOverScreen({ teams, scores, history, target, onNew }) {
-    const winner = (scores[0] >= target && scores[1] >= target)
-      ? (scores[0] >= scores[1] ? 0 : 1)
-      : (scores[0] >= target ? 0 : 1);
+    const winner = gameWinner(scores, target);
 
     return (
       <div className="screen">
@@ -1181,7 +1454,7 @@
       setScores([0, 0]);
       setHistory([]);
       setRound(1);
-      setDealer(0);
+      setDealer(data.dealer);
       setPhase('mode');
     };
 
@@ -1195,14 +1468,17 @@
       setPhase('tricks');
     };
 
-    const handleTricks = ({ tp0, sweep }) => {
-      const result = calcRound({
-        tp0,
-        sweep,
-        weisByPlayer: rWeis,
-        players: game.players,
+    const handleTricks = ({ tp0, sweepTeam, stoeckTeam }) => {
+      const result = scoreRound({
+        modeId: rMode.modeId,
+        extra: rMode.extra,
         misere: rMode.misere,
-        mult: rMode.mult,
+        tp0,
+        sweepTeam,
+        weisByPlayer: rWeis,
+        stoeckTeam,
+        players: game.players,
+        dealer,
       });
       setRResult(result);
       setPhase('summary');
@@ -1218,8 +1494,7 @@
       setRWeis(null);
       setRResult(null);
 
-      const gameOver = newScores[0] >= game.target || newScores[1] >= game.target;
-      setPhase(gameOver ? 'over' : 'mode');
+      setPhase(gameWinner(newScores, game.target) === null ? 'mode' : 'over');
     };
 
     const reset = () => {
@@ -1245,16 +1520,16 @@
           <ModeSelectScreen players={game.players} dealerIdx={dealer} onMode={handleMode} onRules={() => setShowRules(true)} />
         )}
         {phase === 'weis' && (
-          <WeisScreen players={game.players} mode={rMode} onDone={handleWeis} />
+          <WeisScreen players={game.players} dealerIdx={dealer} mode={rMode} onDone={handleWeis} />
         )}
         {phase === 'tricks' && (
           <TrickScreen teams={game.teams} mode={rMode} onDone={handleTricks} />
         )}
         {phase === 'summary' && (
           <SummaryScreen
-            teams={game.teams} players={game.players}
-            result={rResult} prevScores={scores}
-            mode={rMode} weisByPlayer={rWeis}
+            teams={game.teams}
+            result={rResult} prevScores={scores} target={game.target}
+            mode={rMode}
             onNext={handleNext}
           />
         )}
